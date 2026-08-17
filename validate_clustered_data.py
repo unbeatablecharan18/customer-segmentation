@@ -1,0 +1,16 @@
+import pandas as pd
+
+df = pd.read_csv('outputs/clustered_data.csv')
+print('=== CLUSTERED_DATA.CSV VALIDATION ===')
+print(f'Total rows: {len(df)}')
+print(f'Total columns: {len(df.columns)}')
+print(f'Columns: {list(df.columns)}')
+print(f'\nCluster column stats:')
+print(f'  Data type: {df["Cluster"].dtype}')
+print(f'  Null values: {df["Cluster"].isna().sum()}')
+print(f'  Unique clusters: {sorted(df["Cluster"].unique())}')
+print(f'  Cluster value counts:\n{df["Cluster"].value_counts().sort_index()}')
+print(f'\nValidation:')
+print(f'  All clusters valid (0-5): {set(df["Cluster"].unique()).issubset({0, 1, 2, 3, 4, 5})}')
+print(f'  No null clusters: {df["Cluster"].isna().sum() == 0}')
+print(f'  All rows labeled: {len(df) == df["Cluster"].notna().sum()}')

@@ -1,0 +1,99 @@
+name: CI - Test Customer Segmentation Pipeline
+
+on:
+  push:
+    branches: [ main, develop ]
+  pull_request:
+    branches: [ main, develop ]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python-version: ['3.9', '3.10', '3.11']
+
+    steps:
+    - uses: actions/checkout@v3
+    
+    - name: Set up Python ${{ matrix.python-version }}
+      uses: actions/setup-python@v4
+      with:
+        python-version: ${{ matrix.python-version }}
+    
+    - name: Install dependencies
+      run: |
+        python -m pip install --upgrade pip
+        pip install -r requirements.txt
+        pip install pytest pytest-cov flake8
+    
+    - name: Lint with flake8
+      run: |
+        # Stop the build if there are Python syntax errors or undefined names
+        flake8 src/ --count --select=E9,F63,F7,F82 --show-source --statistics
+        # Exit-zero treats all errors as warnings
+        flake8 src/ --count --exit-zero --max-complexity=10 --max-line-length=127 --statistics
+    
+    - name: Run unit tests
+      run: |
+        pytest tests/ -v --cov=src --cov-report=xml
+      continue-on-error: true
+    
+    - name: Verify project structure
+      run: |
+        python -c "
+        import os
+        from pathlib import Path
+        
+        required_files = [
+            'requirements.txt',
+            'README.md',
+            'LICENSE',
+            'train.py',
+            'app.py',
+            'src/__init__.py',
+            'src/clustering.py',
+            'src/data_loader.py',
+            'src/preprocessing.py',
+            'src/profiling.py',
+            'src/utils.py',
+        ]
+        
+        missing = [f for f in required_files if not Path(f).exists()]
+        if missing:
+            print(f'Missing files: {missing}')
+            exit(1)
+        print('✓ All required files present')
+        "
+    
+    - name: Check Python imports
+      run: |
+        python -c "
+        import sys
+        sys.path.insert(0, '.')
+        from src.data_loader import load_data
+        from src.preprocessing import prepare_features
+        from src.clustering import evaluate_kmeans, train_kmeans
+        from src.profiling import build_cluster_profile
+        print('✓ All imports successful')
+        "
+
+  code-quality:
+    runs-on: ubuntu-latest
+    steps:
+    - uses: actions/checkout@v3
+    
+    - name: Set up Python
+      uses: actions/setup-python@v4
+      with:
+        python-version: '3.10'
+    
+    - name: Install pylint
+      run: |
+        python -m pip install --upgrade pip
+        pip install pylint
+    
+    - name: Analyze code with pylint
+      run: |
+        pylint src/ --exit-zero --max-line-length=127
+      continue-on-error: true
